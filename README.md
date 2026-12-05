@@ -4,12 +4,13 @@ ShopLedger is a Node.js and Express point-of-sale app for product sales, invento
 
 ## Setup and running
 
-The repository includes the source dataset at `data/db.json`. ShopLedger reads and updates `data/db.cleaned.json`, which is generated locally. A local `config.js` is also required to run the server; it is intentionally excluded from Git because it contains configuration and an admin key. Obtain it from the project owner through a secure channel; do not commit it.
+The repository includes the source dataset at `data/db.json`. ShopLedger reads and updates `data/db.cleaned.json`, which is generated locally. Create a local configuration from the example and update its shop details. Keep `config.js` out of Git; set `SHOPLEDGER_ADMIN_KEY` to a private value to enable the admin export endpoint.
 
 Install dependencies and prepare the runtime database:
 
 ```sh
 npm install
+cp config.example.js config.js
 npm run preprocess-data
 npm start
 ```
@@ -39,7 +40,7 @@ Select a pie slice, its keyboard-accessible category label, or a stock bar to fi
 - **Customer Khata:** View account balances and record settlements.
 - **Inventory & GST Audit:** Review stock and invoice reconciliation details.
 
-Invoice links open a responsive, printable frontend viewer using the existing server-generated invoice. It retains the reconciliation notice when the invoice total differs from the recorded order total. Review that notice before relying on an invoice; the viewer does not change the underlying calculation. The direct `/orders/:id/invoice` endpoint continues to serve the original invoice.
+Invoice links open a responsive, printable viewer. Invoices use the same pricing calculation as new orders and show a reconciliation notice if the result differs from the recorded order. Review historical discrepancies before relying on an invoice; tax rates and coupon rules may have changed since the order was placed.
 
 ## Data files and preprocessing
 
@@ -85,4 +86,4 @@ After changing server code, restart the server and refresh any open browser tabs
 
 ## Future invoice requirements
 
-- Align invoice tax and discount calculations with the order ledger so reconciliation differences can be resolved at their source. The invoice currently displays a reconciliation notice when totals differ.
+- Store tax and coupon calculation details with each order so historical invoices remain stable when configuration changes.
