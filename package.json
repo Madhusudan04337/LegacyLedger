@@ -6,7 +6,7 @@
   "scripts": {
     "preprocess-data": "node scripts/clean-db.js",
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.js"
   },
   "author": "Rohit <rohit@shopledger.invalid>",
   "license": "ISC",
