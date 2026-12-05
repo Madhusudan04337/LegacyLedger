@@ -4,6 +4,7 @@
   "description": "Internal wholesale & retail billing, inventory, and khata ledger for Corner Shop",
   "main": "server.js",
   "scripts": {
+    "preprocess-data": "node scripts/clean-db.js",
     "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },

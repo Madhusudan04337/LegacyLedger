@@ -3,4 +3,6 @@ node_modules/
 *.bak
 data/*.tmp.json
 data/db.json
+data/db.cleaned.json
+data/db.khata-test.json
 config.js

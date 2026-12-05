@@ -2,13 +2,14 @@
 
 ## Project Structure & Module Organization
 
-ShopLedger is a small Node.js/Express POS and Khata ledger. `server.js` mounts the API and serves `public/`; `routes/` contains products, orders, customers, and reports endpoints. Business logic lives in `lib/` (pricing, tax, coupons, inventory, ledger, orders, invoices, reports, dates, and JSON storage). `config.js` holds shop and runtime settings. `data/db.json` is the local store; `public/` contains the HTML, browser JavaScript, and CSS. `docs/architecture.svg` diagrams the current application. There is no test directory in this repository.
+ShopLedger is a small Node.js/Express POS and Khata ledger. `server.js` mounts the API and serves `public/`; `routes/` contains products, orders, customers, and reports endpoints. Business logic lives in `lib/` (pricing, tax, coupons, inventory, ledger, orders, invoices, reports, dates, and JSON storage). `config.js` holds shop and runtime settings. `data/db.json` is source input; `data/db.cleaned.json` is the generated live store. `public/` contains the HTML, browser JavaScript, and CSS. `docs/architecture.svg` diagrams the application. Tests are under `test/`.
 
 ## Build, Test, and Development Commands
 
 - `npm install` installs dependencies declared in `package.json` (Express and body-parser).
+- `npm run preprocess-data` validates `data/db.json` and, only on success, generates `data/db.cleaned.json`.
 - `npm start` runs `node server.js`; the default port is 3000 and can be overridden with `PORT`.
-- `npm test` currently exits with “no test specified”; do not treat it as a passing test suite.
+- `node --test test/orders-ledger.test.js` runs the current Node built-in test file. `npm test` is not configured as a real test suite.
 
 No build, lint, or formatting scripts are configured. For a manual smoke check, start the server and open `http://localhost:3000/`; use the UI to inspect products, preview pricing, and place an order only against disposable data.
 
@@ -26,4 +27,4 @@ Git history is unavailable in this checkout, so no established commit convention
 
 ## Security & Data Handling
 
-Do not commit secrets or real customer data. The app writes directly to `data/db.json`; make a backup before manual experiments and avoid concurrent edits. Treat admin configuration and all request inputs as sensitive, and do not expose database exports or credentials in logs or screenshots.
+Do not commit secrets or real customer data. Edit/import source data only in `data/db.json`; the app writes to `data/db.cleaned.json`. Preprocessing replaces the cleaned runtime data on success, so back up live transactions before regenerating. See `data/README.md` for the workflow. Treat admin configuration and request inputs as sensitive.
