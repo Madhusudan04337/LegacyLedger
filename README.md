@@ -16,6 +16,22 @@ npm start
 
 Open `http://localhost:3000/`; set `PORT` to use another port. The server refuses to start if the cleaned database is missing its validation marker or required collections.
 
+## Using the interface
+
+The header navigation opens the dashboard, New Order (POS), Order History, Customer Khata, and Inventory & GST Audit. The layout expands on desktop and adapts to smaller screens; wide tables can be scrolled horizontally.
+
+### Inventory dashboard
+
+The dashboard uses the existing product and reporting endpoints. Its summary cards show order revenue, order counts, Khata receivables, and stock counts. Revenue and tax figures are based on non-cancelled orders, including pending orders; they are not a completed-sales trend.
+
+The stock review list highlights products whose sellable units are at or below their reorder level. The category pie chart counts products by category, and the stock bar chart groups products into out of stock, above zero but at or below reorder, and above reorder. Select a pie slice, its keyboard-accessible category label, or a stock bar to filter the product list. The active selection is highlighted; **Clear filter** restores all products. These filters affect the dashboard view only.
+
+### Orders, Khata, and invoices
+
+In New Order, search or filter the catalog, select quantities, and preview totals, tax, and coupons before placing an order. Order History provides search and date/status filters, invoices, and cancellation. Customer Khata shows account balances and provides a settlement form. Inventory & GST Audit shows stock and invoice reconciliation details.
+
+Invoice links open a responsive, printable frontend viewer using the existing server-generated invoice. It retains the reconciliation notice when the invoice total differs from the recorded order total. Review that notice before relying on an invoice; the viewer does not change the underlying calculation. The direct `/orders/:id/invoice` endpoint continues to serve the original invoice.
+
 ## Data files and preprocessing
 
 - `data/db.json` is the tracked source dataset. Replace or edit it when importing updated source data; the app does not write to it.
