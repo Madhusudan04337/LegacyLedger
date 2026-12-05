@@ -26,6 +26,13 @@
         </button>
       </div>
     </div>
+    <nav class="tabs-bar" id="tabs" aria-label="Main navigation">
+      <a href="#dashboard" id="tab-dashboard" class="tab-link active">Dashboard</a>
+      <a href="#new" id="tab-new" class="tab-link">New Order (POS)</a>
+      <a href="#orders" id="tab-orders" class="tab-link">Order History <span class="tab-badge" id="badge-orders">0</span></a>
+      <a href="#khata" id="tab-khata" class="tab-link">Customer Khata (Credit)</a>
+      <a href="#audit" id="tab-audit" class="tab-link">Inventory &amp; GST Audit <span class="tab-badge warn" id="badge-audit">!</span></a>
+    </nav>
   </header>
 
   <main class="container">
@@ -53,24 +60,29 @@
       </div>
     </section>
 
-    <!-- Navigation Tabs -->
-    <nav class="tabs-bar" id="tabs">
-      <a href="#new" id="tab-new" class="tab-link active">
-        New Order (POS)
-      </a>
-      <a href="#orders" id="tab-orders" class="tab-link">
-        Order History <span class="tab-badge" id="badge-orders">0</span>
-      </a>
-      <a href="#khata" id="tab-khata" class="tab-link">
-        Customer Khata (Credit)
-      </a>
-      <a href="#audit" id="tab-audit" class="tab-link">
-        Inventory &amp; GST Audit <span class="tab-badge warn" id="badge-audit">!</span>
-      </a>
-    </nav>
+    <section id="view-dashboard" class="tab-view" aria-label="Inventory dashboard">
+      <div class="dashboard-grid">
+        <div class="panel dashboard-panel">
+          <div class="panel-header"><div><h2 class="panel-title">Stock to review</h2><p class="panel-desc">Sellable units at or below each product's reorder level</p></div><span class="stock-pill low" id="dashboard-low-count">Loading</span></div>
+          <div id="dashboard-low" class="dashboard-list">Loading inventory…</div>
+        </div>
+        <div class="panel dashboard-panel">
+          <div class="panel-header"><div><h2 class="panel-title">Category distribution</h2><p class="panel-desc">Select a slice or category to filter products</p></div></div>
+          <div id="dashboard-categories" class="dashboard-list">Loading inventory…</div>
+        </div>
+        <div class="panel dashboard-panel stock-chart-panel">
+          <div class="panel-header"><div><h2 class="panel-title">Stock status</h2><p class="panel-desc">Select a bar to filter by sellable stock</p></div></div>
+          <div id="dashboard-stock-chart" class="dashboard-list">Loading inventory…</div>
+        </div>
+      </div>
+      <div class="panel dashboard-results">
+        <div class="panel-header"><div><h2 class="panel-title">Products</h2><p class="panel-desc" id="dashboard-filter-label" aria-live="polite">All products</p></div><button type="button" class="btn btn-ghost btn-sm" id="dashboard-clear-filter">Clear filter</button></div>
+        <div id="dashboard-products" class="dashboard-list" aria-live="polite">Loading inventory…</div>
+      </div>
+    </section>
 
     <!-- TAB 1: NEW ORDER (POS) -->
-    <section id="view-new" class="tab-view">
+    <section id="view-new" class="tab-view" style="display:none">
       <div class="pos-layout">
         <!-- Left: Product Catalog -->
         <div class="panel">

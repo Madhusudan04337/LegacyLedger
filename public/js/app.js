@@ -2,6 +2,45 @@ var allProducts = [];
 var cartQuantities = {}; // productId -> qty
 var activeCategory = 'all';
 var customersList = [];
+var dashboardFilter = null;
+
+function stockGroup(p) {
+  var sellable = Number(p.sellable != null ? p.sellable : p.stock);
+  return sellable <= 0 ? 'Out of stock' : sellable <= Number(p.reorderLevel) ? 'At or below reorder' : 'Above reorder';
+}
+
+function applyDashboardFilter(type, value) {
+  dashboardFilter = type ? { type: type, value: value } : null;
+  var products = allProducts.filter(function (p) {
+    return !dashboardFilter || (type === 'category' ? p.category === value : stockGroup(p) === value);
+  });
+  var result = document.getElementById('dashboard-products');
+  result.textContent = '';
+  document.getElementById('dashboard-filter-label').textContent = (dashboardFilter ? value : 'All products') + ' · ' + products.length + (products.length === 1 ? ' product' : ' products');
+  document.getElementById('dashboard-clear-filter').disabled = !dashboardFilter;
+  document.querySelectorAll('[data-dashboard-filter]').forEach(function (button) {
+    var selected = dashboardFilter && button.dataset.dashboardFilter === type && button.dataset.value === value;
+    button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+  });
+  products.forEach(function (p) {
+    var row = document.createElement('div');
+    row.className = 'dashboard-row';
+    var label = document.createElement('div');
+    var name = document.createElement('strong');
+    name.textContent = p.name;
+    var detail = document.createElement('div');
+    detail.className = 'prod-cat';
+    detail.textContent = p.sku + ' · ' + p.category + ' · ' + stockGroup(p);
+    label.appendChild(name);
+    label.appendChild(detail);
+    var quantity = document.createElement('span');
+    quantity.textContent = (p.sellable != null ? p.sellable : p.stock) + ' sellable';
+    row.appendChild(label);
+    row.appendChild(quantity);
+    result.appendChild(row);
+  });
+  if (!products.length) result.textContent = 'No products match this filter.';
+}
 
 function get(url, cb) {
   var x = new XMLHttpRequest();
@@ -246,9 +285,137 @@ function loadProducts() {
   get('/api/products', function (data) {
     if (!data) return;
     allProducts = data;
+    renderInventoryDashboard();
     renderCatalogTable();
     renderInventoryAuditTable();
   });
+}
+
+function renderInventoryDashboard() {
+  var low = document.getElementById('dashboard-low');
+  var categories = document.getElementById('dashboard-categories');
+  var stockChart = document.getElementById('dashboard-stock-chart');
+  var counts = {};
+  var needsReview = allProducts.filter(function (p) {
+    return Number(p.sellable != null ? p.sellable : p.stock) <= Number(p.reorderLevel);
+  }).sort(function (a, b) { return a.sellable - b.sellable; });
+  low.textContent = '';
+  categories.textContent = '';
+  stockChart.textContent = '';
+  document.getElementById('dashboard-low-count').textContent = needsReview.length + ' products';
+  needsReview.forEach(function (p) {
+    var row = document.createElement('div');
+    row.className = 'dashboard-row';
+    var label = document.createElement('div');
+    var title = document.createElement('strong');
+    title.textContent = p.name;
+    var detail = document.createElement('div');
+    detail.className = 'prod-cat';
+    detail.textContent = p.sku + ' · Reorder level ' + p.reorderLevel;
+    label.appendChild(title);
+    label.appendChild(detail);
+    var value = document.createElement('span');
+    value.className = 'stock-pill ' + (p.sellable <= 0 ? 'out' : 'low');
+    value.textContent = p.sellable + ' sellable';
+    row.appendChild(label);
+    row.appendChild(value);
+    low.appendChild(row);
+  });
+  if (!needsReview.length) low.textContent = 'No products are at or below their reorder level.';
+  allProducts.forEach(function (p) { counts[p.category] = (counts[p.category] || 0) + 1; });
+  var names = Object.keys(counts).sort();
+  var colors = ['#28785d', '#75b898', '#e3ad59', '#6f8ba5', '#b884a0', '#a2ad6e'];
+  var chart = document.createElement('div');
+  chart.className = 'pie-layout';
+  var pie = document.createElement('div');
+  pie.className = 'category-pie';
+  pie.setAttribute('role', 'img');
+  var legend = document.createElement('div');
+  legend.className = 'pie-legend';
+  var stops = [];
+  var cumulative = 0;
+  names.forEach(function (category, index) {
+    var start = cumulative;
+    cumulative += counts[category] / allProducts.length * 100;
+    var color = colors[index % colors.length];
+    stops.push(color + ' ' + start + '% ' + cumulative + '%');
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'legend-row';
+    row.dataset.dashboardFilter = 'category';
+    row.dataset.value = category;
+    row.onclick = function () { applyDashboardFilter('category', category); };
+    var swatch = document.createElement('span');
+    swatch.className = 'legend-swatch';
+    swatch.style.backgroundColor = color;
+    var name = document.createElement('span');
+    name.textContent = category;
+    var count = document.createElement('strong');
+    count.textContent = counts[category] + ' SKUs';
+    row.appendChild(swatch);
+    row.appendChild(name);
+    row.appendChild(count);
+    legend.appendChild(row);
+  });
+  if (allProducts.length) {
+    pie.style.background = 'conic-gradient(' + stops.join(', ') + ')';
+    pie.setAttribute('aria-label', 'Category distribution: ' + names.map(function (name) { return name + ': ' + counts[name]; }).join(', '));
+    pie.onclick = function (event) {
+      var rect = pie.getBoundingClientRect();
+      var x = event.clientX - (rect.left + rect.width / 2);
+      var y = event.clientY - (rect.top + rect.height / 2);
+      if (x * x + y * y > rect.width * rect.width / 4) return;
+      var fraction = ((Math.atan2(x, -y) / (2 * Math.PI)) + 1) % 1;
+      var total = 0;
+      for (var i = 0; i < names.length; i++) {
+        total += counts[names[i]] / allProducts.length;
+        if (fraction < total) { applyDashboardFilter('category', names[i]); break; }
+      }
+    };
+    chart.appendChild(pie);
+    chart.appendChild(legend);
+    categories.appendChild(chart);
+    var statuses = [
+      { label: 'Out of stock', count: 0, color: '#c96760' },
+      { label: 'At or below reorder', count: 0, color: '#dba14a' },
+      { label: 'Above reorder', count: 0, color: '#4b9977' }
+    ];
+    allProducts.forEach(function (p) {
+      var sellable = Number(p.sellable != null ? p.sellable : p.stock);
+      statuses[sellable <= 0 ? 0 : sellable <= Number(p.reorderLevel) ? 1 : 2].count++;
+    });
+    var bars = document.createElement('div');
+    bars.className = 'stock-bars';
+    var max = Math.max.apply(null, statuses.map(function (status) { return status.count; })) || 1;
+    statuses.forEach(function (status) {
+      var column = document.createElement('button');
+      column.type = 'button';
+      column.className = 'stock-bar-column';
+      column.dataset.dashboardFilter = 'stock';
+      column.dataset.value = status.label;
+      column.onclick = function () { applyDashboardFilter('stock', status.label); };
+      var number = document.createElement('strong');
+      number.textContent = status.count;
+      var area = document.createElement('div');
+      area.className = 'stock-bar-area';
+      var bar = document.createElement('div');
+      bar.className = 'stock-bar';
+      bar.style.height = (status.count / max * 100) + '%';
+      bar.style.backgroundColor = status.color;
+      area.appendChild(bar);
+      var label = document.createElement('span');
+      label.textContent = status.label;
+      column.appendChild(number);
+      column.appendChild(area);
+      column.appendChild(label);
+      bars.appendChild(column);
+    });
+    stockChart.appendChild(bars);
+  } else {
+    categories.textContent = 'No products available to chart.';
+    stockChart.textContent = 'No products available to chart.';
+  }
+  applyDashboardFilter(dashboardFilter && dashboardFilter.type, dashboardFilter && dashboardFilter.value);
 }
 
 function loadCustomersDropdown() {
@@ -313,7 +480,7 @@ function loadOrders() {
         '<td class="r"><strong>' + fmtMoney(o.total) + '</strong></td>' +
         '<td><span class="status-pill ' + st + '">' + st + '</span></td>' +
         '<td class="r" style="white-space:nowrap">' +
-        '<a class="btn-link" href="/orders/' + o.id + '/invoice" target="_blank">Invoice &nearr;</a>' +
+        '<a class="btn-link" href="/invoice.html?id=' + encodeURIComponent(o.id) + '" target="_blank" rel="noopener">Invoice &nearr;</a>' +
         cancelBtn +
         '</td>' +
         '</tr>';
@@ -432,7 +599,7 @@ function loadGstReconciliation() {
       var deltaStyle = r.matched ? 'color:#15803d' : 'color:#b91c1c;font-weight:700';
 
       html += '<tr>' +
-        '<td><a class="btn-link" href="/orders/' + r.orderId + '/invoice" target="_blank">#' + r.orderId + ' &nearr;</a></td>' +
+      '<td><a class="btn-link" href="/invoice.html?id=' + encodeURIComponent(r.orderId) + '" target="_blank" rel="noopener">#' + r.orderId + ' &nearr;</a></td>' +
         '<td>' + r.date + '</td>' +
         '<td>' + r.customer + '</td>' +
         '<td>' + (r.coupon ? '<span class="gst-badge">' + r.coupon + '</span>' : '-') + '</td>' +
@@ -452,7 +619,7 @@ function loadGstReconciliation() {
 }
 
 function showTab(which) {
-  var tabs = ['new', 'orders', 'khata', 'audit'];
+  var tabs = ['dashboard', 'new', 'orders', 'khata', 'audit'];
   for (var i = 0; i < tabs.length; i++) {
     var t = tabs[i];
     document.getElementById('view-' + t).style.display = (t === which) ? '' : 'none';
@@ -467,6 +634,8 @@ function showTab(which) {
 }
 
 // Event bindings
+document.getElementById('dashboard-clear-filter').onclick = function () { applyDashboardFilter(null, null); };
+document.getElementById('tab-dashboard').onclick = function () { showTab('dashboard'); return false; };
 document.getElementById('tab-new').onclick = function () { showTab('new'); return false; };
 document.getElementById('tab-orders').onclick = function () { showTab('orders'); return false; };
 document.getElementById('tab-khata').onclick = function () { showTab('khata'); return false; };
@@ -547,7 +716,7 @@ document.getElementById('place').onclick = function () {
       cartQuantities = {};
       msg.className = 'ok';
       msg.innerHTML = '<strong>Order #' + res.id + ' placed!</strong> Ledger Total: ' + fmtMoney(res.total) +
-        ' &middot; <a href="/orders/' + res.id + '/invoice" target="_blank">Open GST Invoice &nearr;</a>';
+        ' &middot; <a href="/invoice.html?id=' + encodeURIComponent(res.id) + '" target="_blank" rel="noopener">Open GST Invoice &nearr;</a>';
       loadProducts();
       updateCartPreview();
       loadDashboardSummary();
