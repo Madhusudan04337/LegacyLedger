@@ -113,7 +113,7 @@ function renderCatalogTable() {
       '<td class="c">' +
       '<div class="qty-stepper">' +
       '<button type="button" class="qty-btn" onclick="stepQty(' + p.id + ', -1)">-</button>' +
-      '<input type="number" min="0" value="' + curQty + '" id="qty-' + p.id + '" onchange="onQtyInput(' + p.id + ', this.value)">' +
+      '<input type="number" min="0" max="' + sellable + '" step="1" value="' + curQty + '" id="qty-' + p.id + '" onchange="onQtyInput(' + p.id + ', this.value)">' +
       '<button type="button" class="qty-btn" onclick="stepQty(' + p.id + ', 1)">+</button>' +
       '</div>' +
       '</td>' +
@@ -128,17 +128,42 @@ function renderCatalogTable() {
 }
 
 window.stepQty = function (productId, delta) {
-  var current = parseInt(cartQuantities[productId] || 0, 10);
-  var next = Math.max(0, current + delta);
+  var product = allProducts.filter(function (p) { return Number(p.id) === Number(productId); })[0];
+  if (!product) return;
+  var current = Number(cartQuantities[productId] || 0);
+  var max = Number(product.sellable != null ? product.sellable : product.stock);
+  var next = Math.max(0, Math.min(max, current + delta));
   cartQuantities[productId] = next;
   var input = document.getElementById('qty-' + productId);
   if (input) input.value = next;
+  var msg = document.getElementById('msg');
+  msg.className = '';
+  msg.textContent = '';
   updateCartPreview();
 };
 
 window.onQtyInput = function (productId, rawVal) {
-  var val = parseInt(rawVal, 10);
-  if (isNaN(val) || val < 0) val = 0;
+  var product = allProducts.filter(function (p) { return Number(p.id) === Number(productId); })[0];
+  if (!product) return;
+  var val = Number(rawVal);
+  var input = document.getElementById('qty-' + productId);
+  var msg = document.getElementById('msg');
+  if (!Number.isInteger(val) || val < 0) {
+    if (input) input.value = cartQuantities[productId] || 0;
+    msg.className = 'err';
+    msg.textContent = 'Quantity must be a whole number zero or greater.';
+    return;
+  }
+  var max = Number(product.sellable != null ? product.sellable : product.stock);
+  if (val > max) {
+    val = max;
+    if (input) input.value = val;
+    msg.className = 'err';
+    msg.textContent = 'Only ' + max + ' sellable unit(s) are available for ' + product.name + '.';
+  } else {
+    msg.className = '';
+    msg.textContent = '';
+  }
   cartQuantities[productId] = val;
   updateCartPreview();
 };
